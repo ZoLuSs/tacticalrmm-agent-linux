@@ -1,0 +1,27 @@
+name: build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: |
+          version=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/amidaware/rmmagent/releases/latest)
+          version=${version##*/}
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version is already released"
+            exit 0
+          fi
+          built=$(./build.sh "$version")
+          gh release create "$version" dist/* --title "$version" --notes "Built with ${built##* }"
+        env:
+          GH_TOKEN: ${{ github.token }}
